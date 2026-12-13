@@ -27,24 +27,27 @@ class SongsService {
     return result.rows[0].id;
   }
 
-  async getSongs(params) {
-    const query = {
-      text: 'SELECT id, title, performer FROM songs',
-    };
-    const result = await this._pool.query(query);
-    let filteredSongs = result.rows;
+  async getSongs({ title, performer } = {}) {
+    const conditions = [];
+    const values = [];
 
-    if ('title' in params) {
-      const titleFilter = params.title.toLowerCase();
-      filteredSongs = filteredSongs.filter((song) => song.title.toLowerCase()
-        .includes(titleFilter));
+    if (title) {
+      values.push(`%${title}%`);
+      conditions.push(`title ILIKE $${values.length}`);
     }
-    if ('performer' in params) {
-      const performerFilter = params.performer.toLowerCase();
-      filteredSongs = filteredSongs.filter((song) => song.performer.toLowerCase()
-        .includes(performerFilter));
+    if (performer) {
+      values.push(`%${performer}%`);
+      conditions.push(`performer ILIKE $${values.length}`);
     }
-    return filteredSongs;
+
+    const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '';
+    const query = {
+      text: `SELECT id, title, performer FROM songs${where}`,
+      values,
+    };
+
+    const result = await this._pool.query(query);
+    return result.rows;
   }
 
   async getSongById(id) {
