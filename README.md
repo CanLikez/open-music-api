@@ -37,14 +37,17 @@ Handlers stay thin: they validate the payload, call services, and shape the resp
 
 ## Running locally
 
-Requirements: Node.js 18+, PostgreSQL, Redis, RabbitMQ.
+Requirements: Node.js 18+ and either Docker or local installs of PostgreSQL, Redis and RabbitMQ.
 
 ```bash
 npm install
-cp .env.example .env   # then fill in your own values
+cp .env.example .env
+docker compose up -d     # PostgreSQL, Redis and RabbitMQ
 npm run migrate up
 npm run start-dev
 ```
+
+The values in `.env.example` already match `docker-compose.yml`. RabbitMQ's management UI is at http://localhost:15672 (guest/guest).
 
 ## Tests
 
