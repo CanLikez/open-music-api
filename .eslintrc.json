@@ -12,5 +12,15 @@
     "rules": {
         "no-console": "off",
         "no-underscore-dangle": "off"
-    }
+    },
+    "overrides": [
+        {
+            "files": [
+                "tests/**/*.js"
+            ],
+            "env": {
+                "jest": true
+            }
+        }
+    ]
 }
