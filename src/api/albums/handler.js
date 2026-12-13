@@ -73,7 +73,7 @@ class AlbumsHandler {
     const { id: userId } = request.auth.credentials;
 
     await this._service.checkExistedAlbums(albumId);
-
+    await this._service.verifyAlbumNotLiked(albumId, userId);
     await this._service.addAlbumLike(albumId, userId);
 
     return h.response({

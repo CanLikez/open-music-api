@@ -2,7 +2,6 @@ const { Pool } = require('pg');
 const { nanoid } = require('nanoid');
 const InvariantError = require('../../exceptions/InvariantError');
 const NotFoundError = require('../../exceptions/NotFoundError');
-const ClientError = require('../../exceptions/ClientError');
 const { mapDBToAlbums } = require('../../utils/index');
 
 class AlbumsService {
@@ -92,37 +91,34 @@ class AlbumsService {
     }
   }
 
-  async addAlbumLike(albumId, userId) {
-    const like = 'like';
-
-    const queryLiked = {
+  async verifyAlbumNotLiked(albumId, userId) {
+    const query = {
       text: 'SELECT id FROM album_likes WHERE album_id = $1 AND user_id = $2',
       values: [albumId, userId],
     };
 
-    const result = await this._pool.query(queryLiked);
-    /*
-  Agar code menjadi lebih clean, kamu dapat mengekstrak proses query
-  untuk melakukan verifikasi eksistensi album like ke fungsi tersendiri,
-  lalu kamu dapat memanggilnya di handler sebelum pemanggilan fungsi add album like,
-  sehingga fungsi ini hanya melakukan proses query add album like
-  sebagaimana representasi nama fungsinya.
-    */
-    if (result.rowCount) {
-      throw new ClientError('Gagal memberikan like');
-    } else {
-      const id = `like-${nanoid(16)}`;
+    const { rowCount } = await this._pool.query(query);
 
-      const queryAddLike = {
-        text: 'INSERT INTO album_likes VALUES($1, $2, $3) RETURNING id',
-        values: [id, userId, albumId],
-      };
-
-      await this._pool.query(queryAddLike);
-      await this._cacheService.delete(`album_likes:${albumId}`);
+    if (rowCount) {
+      throw new InvariantError('Gagal memberikan like. Album sudah disukai');
     }
-    await this._cacheService.delete(`album_likes:${albumId}`);
-    return like;
+  }
+
+  async addAlbumLike(albumId, userId) {
+    const id = `like-${nanoid(16)}`;
+
+    const query = {
+      text: 'INSERT INTO album_likes VALUES($1, $2, $3) RETURNING id',
+      values: [id, userId, albumId],
+    };
+
+    const { rowCount } = await this._pool.query(query);
+
+    if (!rowCount) {
+      throw new InvariantError('Gagal memberikan like');
+    }
+
+    await this._cacheService.delete(AlbumsService.likesCacheKey(albumId));
   }
 
   async deleteAlbumLike(albumId, userId) {
@@ -130,20 +126,22 @@ class AlbumsService {
       text: 'DELETE FROM album_likes WHERE album_id = $1 AND user_id = $2 RETURNING id',
       values: [albumId, userId],
     };
-    const { rows } = await this._pool.query(query);
+    const { rowCount } = await this._pool.query(query);
 
-    if (!rows[0].id) {
-      throw new InvariantError('Gagal membatalkan like album');
+    if (!rowCount) {
+      throw new NotFoundError('Gagal membatalkan like. Album belum disukai');
     }
 
-    await this._cacheService.delete(`likes:${albumId}`);
+    await this._cacheService.delete(AlbumsService.likesCacheKey(albumId));
   }
 
   async getAlbumLikesById(albumId) {
+    const cacheKey = AlbumsService.likesCacheKey(albumId);
+
     try {
-      const result = await this._cacheService.get(`likes:${albumId}`);
+      const cached = await this._cacheService.get(cacheKey);
       return {
-        likes: parseInt(JSON.parse(result), 10),
+        likes: parseInt(cached, 10),
         cache: true,
       };
     } catch (error) {
@@ -152,27 +150,19 @@ class AlbumsService {
         values: [albumId],
       };
       const { rows } = await this._pool.query(query);
-      /*
-      Kamu dapat mendestructure nilai rowCount untuk mengakses
-      nilai rows affected untuk mengetahui jumlah baris yang dikenai operasi di database.
+      const likes = parseInt(rows[0].count, 10);
 
-      contoh:
-
-      const { rows, rowCount } = await this._pool.query(query);
-
-      if (!rowCount) {
-      */
-      if (!rows.length) {
-        throw new NotFoundError('Album tidak ditemukan');
-      }
-
-      await this._cacheService.set(`likes:${albumId}`, JSON.stringify(rows[0].count));
+      await this._cacheService.set(cacheKey, String(likes));
 
       return {
-        likes: parseInt(rows[0].count, 10),
+        likes,
         cache: false,
       };
     }
+  }
+
+  static likesCacheKey(albumId) {
+    return `likes:${albumId}`;
   }
 }
 
