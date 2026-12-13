@@ -140,10 +140,10 @@ class PlaylistService {
       text: 'DELETE FROM playlist_songs WHERE playlist_id = $1 AND song_id = $2 RETURNING id',
       values: [playlistId, songId],
     };
-    const result = await this._pool.query(query);
+    const { rowCount } = await this._pool.query(query);
 
-    if (!result) {
-      throw new NotFoundError('Lagu gagal dihapus. Id tidak ditemukan.');
+    if (!rowCount) {
+      throw new NotFoundError('Lagu gagal dihapus. Lagu tidak ada di playlist.');
     }
   }
 

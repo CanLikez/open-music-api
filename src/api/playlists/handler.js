@@ -75,7 +75,7 @@ class PlaylistsHandler {
     const { id: credentialId } = request.auth.credentials;
 
     await this._service.verifyPlaylistOwner(playlistId, credentialId);
-    this._service.deletePlaylistById(playlistId);
+    await this._service.deletePlaylistById(playlistId);
 
     return {
       status: 'success',
