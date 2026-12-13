@@ -20,6 +20,8 @@ Built for the Dicoding back-end submission in the IDCamp scholarship program (re
 
 ```
 src/
+  createServer.js builds the Hapi server (services can be injected)
+  server.js     loads .env and starts the server
   api/          Hapi plugins: one folder per resource (routes + handler)
   services/
     postgres/   database access, one class per table group
@@ -56,7 +58,12 @@ npm test          # unit tests (no database needed)
 npm run lint
 ```
 
-The unit tests mock `pg` and the cache, so they run without PostgreSQL, Redis or RabbitMQ. CI runs lint and tests on Node 18, 20 and 22.
+Two kinds of tests, none of which need PostgreSQL, Redis or RabbitMQ:
+
+- `tests/api`: route tests. `createServer()` accepts the services as an argument, so the tests build the real Hapi server (routing, Joi validation, JWT auth, error handling) with fake services and call it with `server.inject()`.
+- `tests/services`, `tests/validator`: unit tests with `pg` and the cache mocked.
+
+CI runs lint and tests on Node 18, 20 and 22.
 
 ## Endpoints
 
