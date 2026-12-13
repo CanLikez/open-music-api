@@ -1,9 +1,9 @@
 const InvariantError = require('../../exceptions/InvariantError');
-const { ActitivityPayloadSchema } = require('./schema');
+const { ActivityPayloadSchema } = require('./schema');
 
 const ActivitiesValidator = {
   validateActivityPayload: (payload) => {
-    const validationResult = ActitivityPayloadSchema.validate(payload);
+    const validationResult = ActivityPayloadSchema.validate(payload);
 
     if (validationResult.error) {
       throw new InvariantError(validationResult.error.message);

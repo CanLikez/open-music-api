@@ -1,5 +1,5 @@
 const Joi = require('joi');
 
-const ActitivityPayloadSchema = Joi.object();
+const ActivityPayloadSchema = Joi.object();
 
-module.exports = ActitivityPayloadSchema;
+module.exports = { ActivityPayloadSchema };
